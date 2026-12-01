@@ -881,6 +881,41 @@ module.exports = [
     },
   },
   {
+    nombre: "tu semana: objetivos de la app y recomendaciones de Claude pegadas, visibles al entrenar",
+    correr: async (t) => {
+      await t.abrir(sembrarRutina); await irA(t, 2, 9);     // martes
+      await t.ev((sem) => { eval("window.sembrarHistorial=" + sem);
+        sembrarHistorial(2, "(i) => i === 0 ? [] : [['Press de Banca', 0, 3, 80, 7, 0], ['Sentadilla', 2, 3, 100, 10, 2], ['Remo con Barra', 4, 3, 70, 12, 1]]"); showScreen("homeScreen"); }, sembrarHistorial.toString());
+      await t.espera(300);
+      t.ok(/Tu semana/.test(await t.page.locator(".coachCard").innerText()) && /Objetivos de 3 ejercicios/.test(await t.page.locator(".coachCard").innerText()), "tarjeta en el inicio");
+      t.ok(await t.ev(() => /OBJETIVOS\nEjercicio \| peso \| reps \| RIR/.test(weeklyText(getWeekKey(new Date())))), "el resumen pide el bloque de objetivos");
+      await t.page.click("#coachOpen"); await t.espera(300);
+      let tx = await t.page.locator("#trSheetBody").innerText();
+      t.ok(/Todas las series al fallo en Press de Banca/.test(tx), "aviso de fallo en básicos");
+      t.ok(/Sentadilla[\s\S]*App: Subí a/.test(tx), "objetivo calculado por la app: " + tx.slice(0, 300).replace(/\n+/g, " | "));
+      await t.ev(() => closeTrSheet()); await t.espera(200);
+      // pegar la respuesta de Claude
+      const resp = "Buena semana.\n\n**Lo que ajustaría**\n- Menos fallo en banca.\n\n| Ejercicio | Esta semana | Próxima |\n|---|---|---|\n| Sentadilla | 100 × 10/10/10 | **102,5 kg × 8–10**, RIR 2 |\n\nOBJETIVOS\n| Ejercicio | peso | reps | RIR | nota |\n|---|---|---|---|---|\n| Press de Banca | 80 | 7–8 | 1 | sin fallo |\n| Sentadilla | 102,5 kg | 8–10 | 2 | |\n| Dominadas Agarre Neutro | PC | 10/9/8 | 1 | |\n| Ejercicio Inventado | 10 | 10 | 1 | |\nFIN";
+      await t.page.click("#coachPaste"); await t.espera(250);
+      await t.page.fill("#coachTa", resp); await t.page.click("#coachOk"); await t.espera(300);
+      let c = await t.ev(() => coachGet());
+      t.igual(c.targets, { "Sentadilla": { w: 102.5, reps: "8–10", rir: "2", note: "" }, "Press de Banca": { w: 80, reps: "7–8", rir: "1", note: "sin fallo" }, "Dominadas Agarre Neutro": { w: 0, reps: "10/9/8", rir: "1", note: "" } }, "objetivos leídos del bloque");
+      t.igual(c.unknown, ["Ejercicio Inventado"], "avisa lo que no reconoce");
+      t.ok(/Menos fallo en banca/.test(c.text) && !/OBJETIVOS/.test(c.text), "guarda el resto como notas");
+      t.ok(/3 objetivos de Claude/.test(await t.page.locator(".coachCard").innerText()), "la tarjeta lo muestra");
+      // sin bloque: toma las tablas
+      t.igual(await t.ev(() => coachParse("| Ejercicio | Esta semana | Próxima |\n|---|---|---|\n| Sentadilla | 80 × 10/10/10 | **82,5 kg × 8–10**, RIR 2, sin fallo |\n| Dominadas | 10/8/7 | **10/9/8**, dejando 1 |").targets), { "Sentadilla": { w: 82.5, reps: "8–10", rir: "2", note: "" }, "Dominadas": { w: null, reps: "10/9/8", rir: "", note: "" } }, "también lee las tablas de mis respuestas");
+      // al entrenar
+      await t.ev(() => openRoutine("rA")); await t.espera(300);
+      t.ok(/Objetivo de la semana: 80 kg × 7–8 reps · RIR 1/.test(await t.page.locator(".trEx").first().innerText()), "se ve en el ejercicio");
+      const ins = t.page.locator(".trEx").first().locator(".trRow:not(.trHead)").first().locator(".trIn");
+      t.igual([await ins.nth(0).getAttribute("placeholder"), await ins.nth(1).getAttribute("placeholder"), await t.page.locator(".trEx").first().locator(".trSug").count()], ["80", "7", 0], "lo sugerido en gris sale del objetivo y reemplaza a la sugerencia de la app");
+      // vencidas a las 2 semanas
+      t.igual(await t.ev(() => { window.__off += 15 * 864e5; return [coachTarget("Press de Banca"), !!coachGet()]; }), [null, true], "a las 2 semanas dejan de mostrarse");
+      t.ok(await t.ev(() => BACKUP_KEYS.indexOf("gymCoach") >= 0), "entra en la copia");
+    },
+  },
+  {
     nombre: "pantallas principales: Balance, biblioteca, historial, récords, tiempos y mesociclo abren sin errores",
     correr: async (t) => {
       await t.abrir(sembrarRutina);

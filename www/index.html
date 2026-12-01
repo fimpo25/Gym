@@ -410,7 +410,7 @@ button:focus:not(:focus-visible){outline:none}
 /* ---- Rutinas ---- */
 #dayViewToggle,#filterScroll,#exerciseList{display:none!important}
 #routinesArea{padding:4px 16px 40px}
-#dlSlot{padding:0 16px}
+#dlSlot,#coachSlot{padding:0 16px}
 .rtHead{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}
 .rtTitle{font-size:20px;font-weight:800}
 .rtNewFolder{border:1px dashed #34425A;background:transparent;color:#22D3EE;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}
@@ -1207,6 +1207,20 @@ body.hasLive .screen.active{padding-bottom:78px}
 .ivLiveGo{margin:12px 0 4px}
 .ivOk{color:#6EE7B7}
 .ivDescRow{font-size:12.5px;color:var(--text-2);line-height:1.45;padding:2px 0 10px;border-bottom:1px solid #182030}
+
+/* ---- Tu semana: objetivos ---- */
+.coachCard{background:var(--card);border:1px solid #F59E0B44;border-radius:16px;margin:0 0 12px;overflow:hidden}
+.coachMain{display:flex;align-items:center;gap:12px;width:100%;background:transparent;border:none;color:var(--text);text-align:left;padding:13px 14px;cursor:pointer}
+.coachIc{width:40px;height:40px;border-radius:12px;background:#F59E0B1F;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.coachTxt{flex:1;display:flex;flex-direction:column;gap:3px}.coachTxt b{font-size:15.5px}.coachTxt span{font-size:12.5px;color:var(--text-3)}
+.coachPaste{display:block;width:100%;border:none;border-top:1px solid var(--border);background:transparent;color:var(--energy);font-size:13px;font-weight:700;padding:11px;cursor:pointer}
+.coachWarn{font-size:13px;color:var(--text-2);line-height:1.45;border-left:3px solid var(--energy);padding:6px 10px;margin:6px 0;background:#F59E0B0D;border-radius:0 8px 8px 0}
+.coachEx{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid #182030}
+.coachEx b{font-size:14px}.coachC{font-size:13px;color:var(--energy);font-weight:700}.coachA{font-size:12.5px;color:var(--text-2)}.coachA.dim{color:var(--text-3)}
+.coachNotes{font-size:13px;color:var(--text-2);line-height:1.5;max-height:340px;overflow-y:auto;background:#0B1220;border-radius:10px;padding:10px 12px}
+.coachTa{width:100%;box-sizing:border-box;margin:10px 0 0;display:block}
+.trCoach{display:flex;gap:10px;margin:0 12px 8px;background:#F59E0B10;border:1px solid #F59E0B44;border-radius:12px;padding:9px 11px}
+.trCoach .trSugIco{background:#F59E0B22;color:var(--energy)}
 </style>
 </head>
 <body>
@@ -1236,6 +1250,7 @@ body.hasLive .screen.active{padding-bottom:78px}
     <div class="weekNav" id="weekNav"></div>
   </div>
   <div id="dlSlot"></div>
+  <div id="coachSlot"></div>
   <div id="summaryArea"></div>
   <div id="routinesArea"></div>
 </div>
@@ -3116,7 +3131,7 @@ function renderLibrary() {
 
 // Backup completo: TODAS las claves de la app (registros, rutina, landmarks, supersets,
 // dias asignados y objetivo semanal), guardadas tal cual estan en el almacenamiento.
-var BACKUP_KEYS = ["gymData","gymGroups","gymLandmarks","gymSupersets","gymDayAssign","weeklyGoal","gymDayOrder","gymRoutines","gymSessions","gymLibHidden","gymTimers","gymTimerLog","gymMeso","gymMesoHist","gymExMeta","gymAlertCfg","gymRepRange","gymZoneMode","gymRoutes","gymRouteMode","gymRouteOpts","gymRunIv","gymBody","gymBodyKg","gymStretch","gymStretchSug","gymOpenAt"];
+var BACKUP_KEYS = ["gymData","gymGroups","gymLandmarks","gymSupersets","gymDayAssign","weeklyGoal","gymDayOrder","gymRoutines","gymSessions","gymLibHidden","gymTimers","gymTimerLog","gymMeso","gymMesoHist","gymExMeta","gymAlertCfg","gymRepRange","gymZoneMode","gymRoutes","gymRouteMode","gymRouteOpts","gymRunIv","gymCoach","gymBody","gymBodyKg","gymStretch","gymStretchSug","gymOpenAt"];
 function buildFullBackup() {
   var out = { app: "gimnasio", version: 2, exportedAt: new Date().toISOString(), data: {} };
   for (var i = 0; i < BACKUP_KEYS.length; i++) {
@@ -4176,7 +4191,7 @@ function getTrainSets(name) {
       sets = keep;
     }
   }
-  if (!mine.length) sets = planRows(name, sets);
+  if (!mine.length) sets = coachRows(name, planRows(name, sets));
   trainEdit[name] = sets;
   return sets;
 }
@@ -4549,7 +4564,9 @@ function renderTrain() {
     if (plx) { var pv = document.createElement("div"); pv.className = "trPlan"; pv.textContent = planText(plx); blk.appendChild(pv); }
     if (swp) { var sv = document.createElement("div"); sv.className = "trSwap"; sv.textContent = swp.mode === "temp" ? "Solo por hoy: no queda en la rutina" : (swp.mode === "insert" ? "Agregado hoy después de " : "Hoy en lugar de ") + swp.orig; blk.appendChild(sv); }
     if (trainLast[name]) { var lv = document.createElement("div"); lv.className = "trExLast"; lv.textContent = "\u00daltima vez: " + trainLast[name]; blk.appendChild(lv); }
-    if (trainSug[name]) {
+    var ct = coachTarget(name);
+    if (ct) { var cb = document.createElement("div"); cb.className = "trCoach"; cb.innerHTML = '<span class="trSugIco">&#127919;</span><div><div class="trSugTxt">Objetivo de la semana: ' + escHtml(coachFmt(ct)) + '</div>' + (ct.note ? '<div class="trSugWhy">' + escHtml(ct.note) + "</div>" : "") + '<div class="trSugWhy">Recomendación de Claude del ' + escHtml(coachDate()) + "</div></div>"; blk.appendChild(cb); }
+    if (trainSug[name] && !ct) {   // con objetivo de Claude, ese manda
       var sg2 = trainSug[name], sgb = document.createElement("div"); sgb.className = "trSug " + sg2.mode;
       var ico = { up: "\u2197", reps: "+1", hold: "=", down: "\u2198", calib: "\u25CE", deload: "\u2193" }[sg2.mode] || "\u2197";
       sgb.innerHTML = '<span class="trSugIco">' + ico + '</span><div><div class="trSugTxt">' + escHtml(sg2.text) + '</div><div class="trSugWhy">' + escHtml(sg2.why) + '</div>' + (sg2.stall ? '<div class="trSugStall">' + escHtml(sg2.stall) + '</div>' : '') + '</div>';
@@ -4737,6 +4754,7 @@ function renderRoutinesHome() {
   var data = routinesData(); area.innerHTML = "";
   // La rutina en curso se muestra en la barra flotante de abajo (liveBar)
   try { var dls = document.getElementById("dlSlot"), dlc = deloadHomeCard(); if (dls) { dls.innerHTML = ""; if (dlc) dls.appendChild(dlc); } } catch(e) {}
+  try { var cs = document.getElementById("coachSlot"), cc = coachHomeCard(); if (cs) { cs.innerHTML = ""; if (cc) cs.appendChild(cc); } } catch(e) {}
   area.appendChild(mesoHomeCard());
   var head = document.createElement("div"); head.className = "rtHead";
   head.innerHTML = "<span class=\"rtTitle\">Rutinas</span>";
@@ -8795,7 +8813,9 @@ function weeklyReport(wk) {
   }
   return L.join("\n");
 }
-var WEEKLY_Q = "Analizá mi semana de entrenamiento: qué estuvo bien, qué me preocuparía y qué ajustarías para la semana que viene (series por grupo, pesos o reps objetivo de los ejercicios principales y si conviene una descarga). Sé concreto.";
+var WEEKLY_Q = "Analizá mi semana de entrenamiento: qué estuvo bien, qué me preocuparía y qué ajustarías para la semana que viene (series por grupo, pesos o reps objetivo de los ejercicios principales y si conviene una descarga). Sé concreto.\n\n" +
+  "Al final de tu respuesta agregá este bloque para que la app lo cargue, con una línea por ejercicio y el nombre tal como aparece en el resumen (peso en kg, o PC si es con el peso del cuerpo):\n" +
+  "OBJETIVOS\nEjercicio | peso | reps | RIR | nota corta (opcional)\nFIN";
 function weeklyText(wk) { return "Sos mi entrenador personal y respondés en español rioplatense, basado en evidencia y siendo honesto con lo que no se sabe.\n\n" + WEEKLY_Q + "\n\n---\n" + weeklyReport(wk); }
 function weekHasData(wk) {
   if (weekRawSets(wk) > 0) return true;
@@ -9092,6 +9112,169 @@ function seedCont5() {
   } catch(e) { return false; }
 }
 
+
+// ============================================================
+// TU SEMANA: objetivos para la semana que viene.
+// La app los calcula sola (doble progresión, avisos) y, si pegás la respuesta de Claude
+// al resumen semanal, sus objetivos se muestran en cada ejercicio mientras entrenás.
+// ============================================================
+var COACH_DAYS = 14;   // cuánto tiempo valen las recomendaciones pegadas
+function coachGet() { try { var c = JSON.parse(localStorage.getItem("gymCoach") || "null"); return c && c.targets ? c : null; } catch(e) { return null; } }
+function coachValid() { var c = coachGet(); return c && Date.now() - c.at < COACH_DAYS * 864e5 ? c : null; }
+function coachDate() { var c = coachGet(); return c ? new Date(c.at).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : ""; }
+function coachTarget(name) { var c = coachValid(); return c && c.targets[name] || null; }
+function coachFmt(t) { return (t.w === 0 ? "peso corporal" : t.w ? fmtW(t.w) + " kg" : "") + (t.reps ? (t.w !== null && t.w !== undefined ? " × " : "") + t.reps + " reps" : "") + (t.rir ? " · RIR " + t.rir : ""); }
+// Nombres conocidos: biblioteca, tus ejercicios y lo que registraste
+function coachKnown() {
+  var o = {};
+  Object.keys(LIBRARY).forEach(function(g) { (LIBRARY[g].exercises || []).forEach(function(n) { o[normalizeName(n)] = n; }); });
+  Object.keys(GROUPS).forEach(function(g) { (GROUPS[g].exercises || []).forEach(function(n) { o[normalizeName(n)] = n; }); });
+  Object.keys(gymData).forEach(function(k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) Object.keys(gymData[k] || {}).forEach(function(n) { o[normalizeName(n)] = n; }); });
+  return o;
+}
+function coachMatch(cell, known) {
+  var c = normalizeName(cell).replace(/[*_`]/g, "").replace(/\s+/g, " ").trim(); if (!c) return null;
+  if (known[c]) return known[c];
+  var best = null; Object.keys(known).forEach(function(k) { if (k.length > 6 && (c.indexOf(k) >= 0) && (!best || k.length > best.length)) best = k; });
+  return best ? known[best] : null;
+}
+function coachNum(t) { var m = String(t).replace(/\s/g, "").match(/(\d+(?:[.,]\d+)?)kg/i) || String(t).match(/^\s*(\d+(?:[.,]\d+)?)\s*$/); return m ? parseFloat(m[1].replace(",", ".")) : null; }
+function coachReps(t) { var m = String(t).match(/(\d+)\s*(?:[–-]|a)\s*(\d+)/); if (m) return m[1] + "–" + m[2]; m = String(t).match(/(?:×|x)\s*(\d+(?:\/\d+)*)/i) || String(t).match(/(\d+(?:\/\d+)+)/) || String(t).match(/^\s*(\d+)\s*$/); return m ? m[1] : ""; }
+function coachRir(t) { var m = String(t).match(/RIR\s*([\d]+(?:\s*[–-]\s*\d+)?)/i) || String(t).match(/^\s*([\d]+(?:\s*[–-]\s*\d+)?)\s*$/); return m ? m[1].replace(/\s/g, "").replace("-", "–") : ""; }
+// Lee la respuesta pegada: el bloque OBJETIVOS ... FIN, o si no está, cualquier tabla con ejercicios
+function coachParse(text) {
+  var known = coachKnown(), lines = String(text || "").split(/\r?\n/), targets = {}, unknown = [], inBlock = false, sawBlock = false, keep = [];
+  lines.forEach(function(raw) {
+    var l = raw.trim(), plain = l.replace(/[*#`_]/g, "").trim();
+    if (/^objetivos:?$/i.test(plain)) { inBlock = true; sawBlock = true; return; }
+    if (inBlock && /^fin$/i.test(plain)) { inBlock = false; return; }
+    if (inBlock && /^```/.test(l)) return;
+    if (l.indexOf("|") < 0) { if (!inBlock) keep.push(raw); return; }
+    var cells = l.replace(/^\|/, "").replace(/\|$/, "").split("|").map(function(x) { return x.trim(); });
+    if (!inBlock) keep.push(raw);
+    if (cells.every(function(x) { return /^:?-{2,}:?$/.test(x) || !x; })) return;
+    var name = coachMatch(cells[0], known);
+    if (!name) { if (inBlock && !/^ejercicio$/i.test(normalizeName(cells[0]))) unknown.push(cells[0]); return; }
+    var t;
+    if (inBlock && cells.length >= 3) {
+      var pw = cells[1], w = /^pc$|corporal/i.test(pw) ? 0 : coachNum(pw);
+      t = { w: w, reps: coachReps(cells[2]), rir: coachRir(cells[3] || ""), note: (cells[4] || "").replace(/[*_`]/g, "") };
+    } else {
+      if (sawBlock) return;   // si hay bloque, las tablas sueltas no cuentan
+      var last = cells[cells.length - 1];
+      t = { w: /peso corporal/i.test(last) ? 0 : coachNum(last), reps: coachReps(last), rir: coachRir(last), note: "" };
+      if (t.w === null && !t.reps) return;
+    }
+    targets[name] = t;
+  });
+  var notes = keep.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return { targets: targets, unknown: unknown, text: notes, block: sawBlock };
+}
+function coachSave(text) {
+  var r = coachParse(text);
+  if (!Object.keys(r.targets).length && !r.text) return r;
+  safeStore("gymCoach", JSON.stringify({ at: Date.now(), text: r.text, targets: r.targets, unknown: r.unknown }));
+  return r;
+}
+// Semana de referencia: la actual desde el domingo a las 18 h (o si la anterior no tiene datos); si no, la anterior
+function coachRefWeek() {
+  var now = new Date(), cur = getWeekKey(now), prev = wkAdd(cur, -1);
+  if ((now.getDay() === 0 && now.getHours() >= 18) || !weekRawSets(prev)) return cur;
+  return prev;
+}
+var COMPOUND = ["empuje_horizontal", "empuje_vertical", "traccion_horizontal", "traccion_vertical", "sentadilla", "zancada", "bisagra"];
+function weekPlanAuto() {
+  var wk = coachRefWeek(), wd = gymData[wk] || {}, items = [], fail = [];
+  Object.keys(wd).forEach(function(n) {
+    var work = (wd[n] || []).filter(function(x) { return x && !x.warmup && (parseFloat(x.reps) || 0) > 0; });
+    if (!work.length) return;
+    var m = exMeta(n); if (m.patron === "cardio" || m.patron === "movilidad") return;
+    var comp = COMPOUND.indexOf(m.patron) >= 0, s = null;
+    try { s = progSuggest(n); } catch(e) {}
+    items.push({ name: n, comp: comp, sets: work.length, sug: s, coach: coachTarget(n) });
+    var rated = work.filter(function(x) { return x.rir !== undefined && x.rir !== null; });
+    if (comp && rated.length >= 2 && rated.every(function(x) { return x.rir === 0; })) fail.push(n);
+  });
+  items.sort(function(a, b) { return (b.comp - a.comp) || (b.sets - a.sets) || a.name.localeCompare(b.name); });
+  var short = weekTargets(wk).filter(function(x) { return x.sets < x.target * 0.5; }).map(function(x) { return displayGroup(x.g) + " " + fmtSets(x.sets) + "/" + x.target; });
+  var stall = items.filter(function(i) { return i.sug && i.sug.stall; }).map(function(i) { return i.name; });
+  var warn = [];
+  if (fail.length) warn.push({ k: "fail", t: "Todas las series al fallo en " + fail.join(", ") + ". En los ejercicios de varias articulaciones dejá 1–2 reps en reserva: el fallo ahí cansa más de lo que suma." });
+  if (stall.length) warn.push({ k: "stall", t: "Sin progreso en 3 sesiones: " + stall.join(", ") + ". Revisá descanso entre series, sueño y comida, o cambiá la variante." });
+  if (short.length) warn.push({ k: "short", t: "Grupos muy por debajo del objetivo: " + short.join(", ") + "." });
+  try { if (deloadCheck().suggest) warn.push({ k: "deload", t: "Hay señales de fatiga acumulada: mirá el aviso de descarga." }); } catch(e) {}
+  return { wk: wk, items: items, warn: warn };
+}
+// Con objetivo de Claude, lo sugerido en gris de cada serie sale de ahí
+function coachRows(name, sets) {
+  var t = coachTarget(name); if (!t) return sets;
+  var r = parseInt(String(t.reps || "").split(/[–\/-]/)[0], 10);
+  sets.forEach(function(x) {
+    if (x.warmup || x._saved) return;
+    x._ph = x._ph || { reps: "", weight: "" };
+    if (t.w !== null && t.w !== undefined) x._ph.weight = t.w ? String(t.w) : "";
+    if (r > 0) x._ph.reps = String(r);
+  });
+  return sets;
+}
+function coachHomeCard() {
+  var P = weekPlanAuto(); if (!P.items.length) return null;
+  var c = coachValid(), nC = c ? Object.keys(c.targets).length : 0;
+  var el = document.createElement("div"); el.className = "coachCard";
+  el.innerHTML = '<button class="coachMain" id="coachOpen"><span class="coachIc">&#127919;</span><span class="coachTxt"><b>Tu semana</b><span>' +
+    (c ? nC + " objetivos de Claude (" + coachDate() + ")" : "Objetivos de " + P.items.length + " ejercicios calculados por la app") + (P.warn.length ? " · " + P.warn.length + (P.warn.length === 1 ? " aviso" : " avisos") : "") +
+    '</span></span><b class="rtItemGo">&#8250;</b></button><button class="coachPaste" id="coachPaste">Pegar recomendaciones de Claude</button>';
+  el.querySelector("#coachOpen").onclick = coachSheet;
+  el.querySelector("#coachPaste").onclick = coachPasteSheet;
+  return el;
+}
+function coachMd(t) {
+  return escHtml(t).replace(/^#{1,4}\s*(.+)$/gm, "<b>$1</b>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-•]\s+/gm, "• ").replace(/\n/g, "<br>");
+}
+function coachSheet() {
+  var P = weekPlanAuto(), c = coachValid();
+  openTrSheet("Tu semana", function(body) {
+    var w = document.createElement("div"), h = ""; w.className = "exdWrap coachWrap";
+    h += '<div class="exdIntro">Objetivos a partir de la semana ' + formatWeek(P.wk) + "." + (c ? " Los de Claude reemplazan a los de la app en cada ejercicio." : " Si me mandás el resumen y pegás mi respuesta, uso esos objetivos.") + "</div>";
+    if (P.warn.length) h += '<div class="exdSec">Avisos</div>' + P.warn.map(function(x) { return '<div class="coachWarn">' + escHtml(x.t) + "</div>"; }).join("");
+    h += '<div class="exdSec">Ejercicios</div>';
+    P.items.forEach(function(i) {
+      h += '<div class="coachEx"><b>' + escHtml(i.name) + "</b>";
+      if (i.coach) h += '<span class="coachC">&#127919; ' + escHtml(coachFmt(i.coach)) + (i.coach.note ? " · " + escHtml(i.coach.note) : "") + "</span>";
+      if (i.sug && i.sug.text) h += '<span class="coachA' + (i.coach ? " dim" : "") + '">App: ' + escHtml(i.sug.text) + "</span>";
+      h += "</div>";
+    });
+    if (c) {
+      var extra = Object.keys(c.targets).filter(function(n) { return !P.items.some(function(i) { return i.name === n; }); });
+      if (extra.length) h += '<div class="exdSec">Otros objetivos de Claude</div>' + extra.map(function(n) { return '<div class="coachEx"><b>' + escHtml(n) + '</b><span class="coachC">&#127919; ' + escHtml(coachFmt(c.targets[n])) + "</span></div>"; }).join("");
+      if (c.text) h += '<div class="exdSec">Recomendaciones de Claude (' + escHtml(coachDate()) + ')</div><div class="coachNotes">' + coachMd(c.text) + "</div>";
+    }
+    w.innerHTML = h; body.appendChild(w);
+    trSheetBtn(body, "Pegar recomendaciones de Claude", function() { setTimeout(coachPasteSheet, 30); });
+    if (c) trSheetBtn(body, "Borrar las recomendaciones de Claude", function() { localStorage.removeItem("gymCoach"); renderRoutinesHome(); showToast("Recomendaciones borradas"); }, true);
+  });
+}
+function coachPasteSheet() {
+  openTrSheet("Pegar recomendaciones", function(body) {
+    var w = document.createElement("div"); w.className = "exdWrap";
+    w.innerHTML = '<div class="exdIntro">Copiá mi respuesta entera al resumen semanal y pegala acá. Tomo los objetivos del bloque OBJETIVOS (o de las tablas de ejercicios) y guardo el resto como notas.</div>' +
+      '<textarea class="trNoteInput coachTa" id="coachTa" rows="8" placeholder="Pegá la respuesta acá"></textarea><div class="libCreateMsg" id="coachMsg"></div>' +
+      '<div class="rtBtns"><button class="rtBtn pause" id="coachClip">Pegar del portapapeles</button><button class="rtBtn resume" id="coachOk">Guardar</button></div>';
+    body.appendChild(w);
+    var ta = w.querySelector("#coachTa"), msg = w.querySelector("#coachMsg");
+    w.querySelector("#coachClip").onclick = function() {
+      try { navigator.clipboard.readText().then(function(t) { ta.value = t || ""; if (!t) msg.textContent = "El portapapeles está vacío."; }).catch(function() { msg.textContent = "No pude leer el portapapeles: mantené apretado el cuadro y elegí Pegar."; }); }
+      catch(e) { msg.textContent = "No pude leer el portapapeles: mantené apretado el cuadro y elegí Pegar."; }
+    };
+    w.querySelector("#coachOk").onclick = function() {
+      var r = coachSave(ta.value), n = Object.keys(r.targets).length;
+      if (!n && !r.text) { msg.textContent = "No encontré nada para guardar."; return; }
+      closeTrSheet(); renderRoutinesHome();
+      showToast(n ? "Guardé " + n + (n === 1 ? " objetivo" : " objetivos") + (r.unknown.length ? " (" + r.unknown.length + " sin reconocer)" : "") : "Guardé las notas (sin objetivos)");
+    };
+  });
+}
+
 // -- DRAG & DROP --------------------------------------------------------------
 var dragSrcGroup = null;
 var dragSrcIdx = null;
@@ -9232,6 +9415,7 @@ var GUIDE_SECTIONS = [
       { icon:"&#128161;", title:"Sugerencias", desc:"Al empezar una rutina aparece arriba la movilidad previa que corresponde (piernas o torso), y al guardarla te ofrece el estiramiento final. En Recorridos, lo mismo antes y después de caminar, correr o andar en bici. Se apagan en Estiramiento." },
       { icon:"&#128205;", title:"Recorridos", desc:"Caminar, correr o bici con GPS: mapa del trazado, tiempo, distancia, ritmo, parciales por km, velocidad máxima, calorías y desnivel. Sigue grabando con la pantalla bloqueada y muestra el avance en la notificación, con botón para pausar." },
       { icon:"&#9208;", title:"Pausa automática y voz", desc:"En Recorridos podés activar la pausa automática: si frenás (un semáforo, por ejemplo) el tiempo deja de correr y sigue solo cuando te volvés a mover. El aviso por voz dice en cada km el tiempo total y el del último km (en bici, la velocidad); en el APK habla aunque la pantalla esté bloqueada y baja la música mientras tanto. Caminando o corriendo también cuenta los pasos (pide el permiso de actividad física)." },
+      { icon:"&#127919;", title:"Tu semana", desc:"En el inicio del gimnasio, 'Tu semana' muestra los objetivos de cada ejercicio para la semana (calculados por la app con doble progresión) y avisos: series al fallo en ejercicios básicos, ejercicios sin progreso y grupos muy cortos. Si me mandás el resumen semanal y pegás mi respuesta en 'Pegar recomendaciones de Claude', mis objetivos aparecen en cada ejercicio mientras entrenás, durante 2 semanas." },
       { icon:"&#10133;", title:"Ejercicio solo por hoy", desc:"En una rutina en curso, '+ Ejercicio solo por hoy' (abajo de todo) suma un ejercicio de la biblioteca a la sesión de hoy sin cambiar la rutina: al terminarla vuelve a quedar como estaba. Las series quedan registradas igual (historial, Balance y progresión). Si querés que se quede, en el menú del ejercicio está 'Dejar este ejercicio en la rutina'." },
       { icon:"&#9201;", title:"Intervalos para empezar a correr", desc:"En Recorridos, 'Intervalos correr y caminar' tiene un plan de 9 semanas de 0 a 5 km (basado en el Couch to 5K del NHS): 3 salidas por semana, de 1 minuto corriendo hasta 30 minutos seguidos. La app marca qué sesión sigue y te avisa cada cambio con la voz y vibrando, aunque la pantalla esté bloqueada. También podés armar tus propios intervalos (correr, caminar, repeticiones, entrada en calor y vuelta a la calma)." },
       { icon:"&#127942;", title:"Récords y GPX", desc:"Recorridos guarda tu tramo más rápido de 1, 5 y 10 km por actividad, dentro de cualquier recorrido (no hace falta que corras justo esa distancia). En el detalle de cada recorrido, 'Exportar GPX' arma el archivo con el trazado y los tiempos para pasarlo a Strava, Google Earth u otra app." },
