@@ -112,7 +112,16 @@ public class RouteService extends Service implements LocationListener, SensorEve
         try {
             lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             if (lm == null) return;
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper());
+            boolean ok = false;
+            try { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper()); ok = true; }
+            catch (SecurityException e) { throw e; } catch (Exception e) { /* sin GPS puro */ }
+            // Respaldo: la ubicacion combinada engancha rapido entre edificios (satelites + wifi + antenas)
+            if (Build.VERSION.SDK_INT >= 31) {
+                try {
+                    if (lm.hasProvider(LocationManager.FUSED_PROVIDER)) { lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, 1000L, 0f, this, Looper.getMainLooper()); ok = true; }
+                } catch (SecurityException e) { throw e; } catch (Exception e) { /* sin combinada */ }
+            }
+            if (!ok) return;
             listening = true;
             if (wl == null) {
                 PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);

@@ -7347,7 +7347,7 @@ function rtLive(root, st) {
   var msg = "";
   if (!st.gps) msg = "El GPS está apagado: activá la ubicación del celular.";
   else if (st.state === "paused") msg = "En pausa";
-  else if (st.count === 0) msg = "Buscando señal GPS… salí a cielo abierto para que enganche más rápido.";
+  else if (st.count === 0) msg = "Buscando señal GPS… salí a cielo abierto para que enganche más rápido." + (st.elapsed > 45000 && RouteGps.native ? (st.fixAgo < 0 ? " Todavía no llegó ninguna señal: revisá que la ubicación esté en modo preciso." : " Llega señal pero imprecisa (±" + Math.round(st.fixAcc) + " m); empiezo a contar cuando baje de 35 m.") : "");
   else msg = (st.fixAgo > 8000 ? "Sin señal GPS desde hace unos segundos. " : "") + "Señal ±" + Math.round(st.fixAcc > 0 ? st.fixAcc : 0) + " m" + (st.gain >= 1 ? " · Desnivel +" + Math.round(st.gain) + " m" : "");
   if (st.state === "running" && st.count > 0 && st.acceptAgo > 30000 && st.fixAgo >= 0 && st.fixAgo < 8000) msg += " · Hace " + Math.round(st.acceptAgo / 1000) + " s que no suma puntos (si estás quieto es normal)";
   $("rtSig").textContent = msg;

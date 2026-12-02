@@ -37,6 +37,9 @@ final class RouteTrack {
     static int nFix = 0, nAcc = 0, rAcc = 0, rSpeed = 0, rStill = 0, rTime = 0, nForced = 0;
     static long lastAcceptAt = 0;
     static double lastMono = -1;           // reloj monotono (ms) del ultimo punto aceptado
+    // Fuentes: GPS puro y ubicacion combinada del celular (satelites + wifi + antenas, Android 12+)
+    static int nGps = 0, nFused = 0;
+    static long gpsGoodAt = 0;             // ultima senal buena del GPS puro: mientras llegue, se ignora la combinada
     // Opciones: pausa automatica al frenar y aviso por voz en cada kilometro
     static boolean autoOn = false, voiceOn = false, autoPaused = false;
     static long lastMoveAt = 0;            // ultima vez que sumo distancia (hora del celular)
@@ -73,6 +76,7 @@ final class RouteTrack {
             dist = 0; gain = 0; loss = 0; refAlt = Double.NaN; seg = 0; rejects = 0; last = null;
             pts.clear(); fixAcc = -1; fixAt = 0;
             nFix = nAcc = rAcc = rSpeed = rStill = rTime = nForced = 0; lastAcceptAt = 0; lastMono = -1;
+            nGps = nFused = 0; gpsGoodAt = 0;
             try { new File(ctx.getFilesDir(), FILE).delete(); } catch (Exception e) { /* nada */ }
             save(ctx);
         }
@@ -80,7 +84,8 @@ final class RouteTrack {
 
     static String diag() {
         synchronized (LOCK) {
-            return "senales " + nFix + " · puntos " + nAcc + " · descartadas: precision " + rAcc + ", saltos " + rSpeed + ", quieto " + rStill + ", hora " + rTime + " · forzados " + nForced;
+            return "senales " + nFix + " (gps " + nGps + ", combinada " + nFused + ") · puntos " + nAcc + " · descartadas: precision " + rAcc + ", saltos " + rSpeed + ", quieto " + rStill + ", hora " + rTime + " · forzados " + nForced
+                    + (fixAt > 0 ? " · ultima ±" + Math.round(fixAcc) + " m" : " · sin ninguna senal todavia");
         }
     }
 
@@ -125,7 +130,12 @@ final class RouteTrack {
 
     static void onLocation(Context ctx, Location l) {
         synchronized (LOCK) {
-            fixAcc = l.hasAccuracy() ? l.getAccuracy() : 99;
+            boolean fused = "fused".equals(l.getProvider());
+            float acc0 = l.hasAccuracy() ? l.getAccuracy() : 99;
+            if ("running".equals(state)) { if (fused) nFused++; else nGps++; }
+            if (fused) { if (System.currentTimeMillis() - gpsGoodAt < 5000) return; }   // el GPS puro anda: manda el
+            else if (acc0 <= 35) gpsGoodAt = System.currentTimeMillis();
+            fixAcc = acc0;
             fixAt = System.currentTimeMillis();
             curLat = l.getLatitude(); curLon = l.getLongitude();
             if (!"running".equals(state)) return;
