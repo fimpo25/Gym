@@ -8822,9 +8822,9 @@ function weekHasData(wk) {
   var t0 = wkDate(wk); t0.setHours(0, 0, 0, 0); var a = t0.getTime(), b = a + 7 * 864e5;
   return routes.some(function(r) { return r.start >= a && r.start < b; }) || stData.log.some(function(l) { return l.d >= a && l.d < b; });
 }
-// Semana cuyo resumen esta listo: la actual desde el domingo a las 18 h; si no, la anterior
+// Semana cuyo resumen esta listo: el domingo (todo el dia) la actual; de lunes a sabado, la anterior
 function weeklyDue() {
-  var now = new Date(), cur = getWeekKey(now), wk = (now.getDay() === 0 && now.getHours() >= 18) ? cur : wkAdd(cur, -1);
+  var now = new Date(), cur = getWeekKey(now), wk = now.getDay() === 0 ? cur : wkAdd(cur, -1);
   if (bkLs("gymWeeklyDone") === wk || !weekHasData(wk)) return null;
   return wk;
 }
@@ -9179,7 +9179,7 @@ function coachSave(text) {
 // Semana de referencia: la actual desde el domingo a las 18 h (o si la anterior no tiene datos); si no, la anterior
 function coachRefWeek() {
   var now = new Date(), cur = getWeekKey(now), prev = wkAdd(cur, -1);
-  if ((now.getDay() === 0 && now.getHours() >= 18) || !weekRawSets(prev)) return cur;
+  if (now.getDay() === 0 || !weekRawSets(prev)) return cur;
   return prev;
 }
 var COMPOUND = ["empuje_horizontal", "empuje_vertical", "traccion_horizontal", "traccion_vertical", "sentadilla", "zancada", "bisagra"];

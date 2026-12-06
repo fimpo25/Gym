@@ -530,10 +530,10 @@ module.exports = [
     },
   },
   {
-    nombre: "resumen semanal: queda listo el domingo a la tarde y se envía a Claude con los datos de la semana",
+    nombre: "resumen semanal: el domingo desde temprano ofrece esa semana (no la anterior) y se envía a Claude con los datos de la semana",
     correr: async (t) => {
       await t.page.addInitScript(apkSimulado, { code: 350, name: "1.35", release: { name: "x" } });
-      await t.abrir(sembrarRutina); await irA(t, 0, 19);     // domingo 19 h
+      await t.abrir(sembrarRutina); await irA(t, 0, 8);      // domingo 8 h
       const r = await t.ev((sem) => { eval("window.sembrarHistorial=" + sem);
         sembrarHistorial(3, "(i) => [['Press de Banca', 0, 3, 80 - i * 2.5, 8], ['Remo con Barra', 2, 3, 70, 8], ['Sentadilla', 4, 3, 100, 6]]");
         routes.push({ id: "r1", mode: "correr", start: Date.now() - 2 * 864e5, end: Date.now() - 2 * 864e5 + 18e5, dur: 1800, dist: 5000, gain: 0, splits: [], poly: [] }); persistRoutes();
